@@ -34,7 +34,7 @@ const statusVal = computed(() => {
         <div class="headerleft">
           <a href="/">
             <img src="/logo.svg" alt="Logo" loading="eager">
-            <span>STATUS</span>
+            <span class="font-800">STATUS</span>
           </a>
         </div>
         <div class="headerright flex gap-2">
@@ -54,7 +54,7 @@ const statusVal = computed(() => {
         <img id="statusImg" class="statusImg" :class="{ icobeat: statusVal !== 'success' }" :src="`/check/${statusVal}.svg`" alt="status" loading="eager">
       </span>
       <h1 class="is-revealing hero-title text-2xl">
-        Ryanuo's Pages Status
+        RYANUO'S PAGES STATUS
       </h1>
       <p v-if="data?.length" id="updateTime" class="is-revealing lastUpdatedTime">
         total monitors: {{ data?.length }}
