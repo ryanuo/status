@@ -8,7 +8,9 @@ This project is a status monitoring dashboard for Ryanuo's pages. It provides re
 
 - Real-time status monitoring
 - Visual status indicators (success, failure, no data)
-- Per-monitor description info, matched by domain from a static JSON
+- Client-side search and category/status filters
+- Auto-refresh every 30 seconds (paused while the tab is hidden)
+- Per-monitor description info, matched by domain from the generated JSON
 - User agent information display
 - Responsive design with animations
 - Built with Nuxt.js, Vue.js, and TypeScript
@@ -18,18 +20,18 @@ This project is a status monitoring dashboard for Ryanuo's pages. It provides re
 
 Copy `.env.example` to `.env` and fill in real values:
 
-| Variable | Purpose |
-| --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare API Token (DNS edit permission), used to sync subdomains from DNS |
-| `UR_API_KEY` | UptimeRobot API Key (read-only), used to list existing monitors |
-| `UR_WRITE_API_KEY` | UptimeRobot Main API Key (write), used to auto-create monitors for new subdomains |
+| Variable               | Purpose                                                                           |
+| :--------------------- | :-------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API Token (DNS edit permission), used to sync subdomains from DNS      |
+| `UR_API_KEY`           | UptimeRobot API Key (read-only), used to list existing monitors                   |
+| `UR_WRITE_API_KEY`     | UptimeRobot Main API Key (write), used to auto-create monitors for new subdomains |
 
 ## Monitor Sync Script
 
 `scripts/sync-monitors.mjs` runs the monthly pipeline:
 
 1. Fetches Cloudflare DNS records, filters `A`/`AAAA`/`CNAME` subdomains.
-2. Uses `server/data/descriptions.source.json` (manually maintained) as the admission list — only subdomains with a description get monitored and displayed.
+2. Takes each record's `comment` (on the Cloudflare side) as the monitor description — descriptions live in the cloud, no local source file.
 3. Lists UptimeRobot monitors and computes the diff.
 4. Auto-creates monitors for missing subdomains (requires `UR_WRITE_API_KEY`).
 5. Regenerates `server/data/monitor-descriptions.json`, which `/api/status` reads to inject descriptions.
@@ -56,8 +58,9 @@ Required GitHub Secrets (Settings → Secrets and variables → Actions):
 
 ## Monitor Descriptions
 
-- Edit `server/data/descriptions.source.json` to add/change descriptions. Keep only the domain + description; MX/TXT records' comments are for the DNS panel only and are not used for monitor matching.
-- Use the optional `monitor_descriptions` map to add or override monitor descriptions (e.g. for the apex domain, which has no A/AAAA/CNAME record).
+- Descriptions are read from the `comment` field of Cloudflare DNS records (A/AAAA/CNAME). Edit them in the Cloudflare dashboard, not in this repo.
+- MX/TXT records' comments are for the DNS panel only and are not used for monitor matching.
+- Subdomains with no `comment` are still monitored if they have a DNS record, but show an empty description.
 - `server/data/monitor-descriptions.json` is auto-generated — do not edit it manually.
 
 ## References

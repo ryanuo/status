@@ -1,5 +1,5 @@
 <template>
-  <main class="px-10 py-2 text-center">
+  <main class="text-center">
     <slot />
   </main>
 </template>

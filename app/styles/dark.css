@@ -1,22 +1,21 @@
-/* 夜间模式样式 */
-.dark body {
-  background-color: #121212;
-  color: #e0e0e0;
-}
+/* 夜间模式样式：通过重定义设计令牌让各组件自动适配 */
 :root.dark {
-  --nodata-color: #a7a7a7;
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --border: #334155;
+  --text-main: #e2e8f0;
+  --text-sub: #94a3b8;
+  --green: #34d399;
+  --green-bg: #052e26;
+  --amber: #fbbf24;
+  --amber-bg: #3f2e0a;
+  --red: #f87171;
+  --nodata-color: #64748b;
 }
 
-.dark .headerinner a {
-  color: #e0e0e0;
-}
-
-.dark h1 {
-  color: #e0e0e0;
-}
-
-.dark h2 {
-  color: #e0e0e0;
+.dark body {
+  background-color: var(--bg);
+  color: var(--text-main);
 }
 
 .dark a {
@@ -27,30 +26,23 @@
   color: #777777;
 }
 
-.dark .pageContainer {
-  background-color: #1e1e1e;
-  box-shadow: 0 16px 48px #000;
+/* 提高一级选择器优先级，覆盖组件 scoped 样式中的浅色背景 */
+.dark header.topbar {
+  background: rgba(15, 23, 42, 0.92);
+}
+
+.dark .summary-grid .badge-ok {
+  color: #6ee7b7;
+}
+
+.dark .summary-grid .badge-bad {
+  color: #fca5a5;
+  background: #3f1d1d;
 }
 
 .dark .clientInfo {
-  background-color: #1e1e1e;
+  background-color: var(--surface);
   box-shadow: 0 16px 48px #000;
-}
-
-.dark .headline div {
-  color: #999999;
-}
-
-.dark .statusUptime {
-  color: #999999;
-}
-
-.dark .align-left {
-  color: #999999;
-}
-
-.dark .align-right {
-  color: #999999;
 }
 
 .dark .clientInfo span {

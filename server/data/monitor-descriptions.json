@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-11T08:15:36.736Z",
-  "source": "server/data/descriptions.source.json",
+  "updated_at": "2026-12-11T13:27:00.806Z",
+  "source": "cloudflare-dns-comment",
   "descriptions": {
     "api.ryanuo.cc": "API 服务（Vercel 托管）",
     "b2.ryanuo.cc": "B2 存储前端（Vercel 托管）",
@@ -12,14 +12,12 @@
     "eat.ryanuo.cc": "饮食服务（Vercel 托管）",
     "embedkit.ryanuo.cc": "EmbedKit 嵌入式工具（Vercel 托管）",
     "gpt.ryanuo.cc": "GPT 相关服务（Vercel 托管）",
-    "m.ryanuo.cc": "主站镜像（GitHub Pages 托管）",
     "md.ryanuo.cc": "Markdown 渲染服务（Vercel 托管）",
+    "m.ryanuo.cc": "主站镜像（GitHub Pages 托管）",
     "mts.ryanuo.cc": "MTS 服务（Netlify 托管）",
     "navs.ryanuo.cc": "导航站（Vercel 托管）",
-    "ota.ryanuo.cc": "OTA 服务（Cloudflare Pages 托管）",
     "pinatlas.ryanuo.cc": "地图服务（Vercel 托管）",
     "resume.ryanuo.cc": "个人简历站点（Cloudflare Pages 托管）",
-    "ryanuo.cc": "主站",
     "shutter.ryanuo.cc": "Shutter 截图工具（Vercel 托管）",
     "status.ryanuo.cc": "状态页站点（Netlify 托管）",
     "stm32.ryanuo.cc": "STM32 相关服务（Vercel 托管）",
@@ -28,6 +26,7 @@
     "tools.ryanuo.cc": "工具集合站（Vercel 托管）",
     "userscripts.ryanuo.cc": "油猴脚本站（Netlify 托管）",
     "utils.ryanuo.cc": "TypeScript 工具库（Netlify 托管）",
+    "ryanuo.cc": "",
     "embed.ryanuo.cc": "",
     "qtshadcn.ryanuo.cc": ""
   }

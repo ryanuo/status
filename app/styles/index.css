@@ -8,6 +8,20 @@
   --failure-color: #ff0060;
   --partial-color: #ffb84c;
   --nodata-color: #dddddd;
+
+  /* 状态页设计令牌（对齐基准模板） */
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text-main: #0f172a;
+  --text-sub: #64748b;
+  --green: #10b981;
+  --green-bg: #ecfdf5;
+  --amber: #f59e0b;
+  --amber-bg: #fffbeb;
+  --red: #ef4444;
+  --radius: 10px;
+  --content-width: 1360px;
 }
 
 header {

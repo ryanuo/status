@@ -19,7 +19,13 @@ function toggleTheme() {
 
 <template>
   <ClientOnly>
-    <button class="!outline-none cursor-pointer" @click="toggleTheme">
+    <button
+      type="button"
+      class="!outline-none cursor-pointer"
+      :aria-label="`切换主题（当前：${color.preference}）`"
+      :title="`切换主题（当前：${color.preference}）`"
+      @click="toggleTheme"
+    >
       <div v-if="color.preference === 'light'" class="i-carbon-sun" />
       <div v-else-if="color.preference === 'dark'" class="i-carbon-moon" />
       <div v-else class="i-carbon-ibm-cloud-sysdig-secure" /> <!-- system mode icon -->

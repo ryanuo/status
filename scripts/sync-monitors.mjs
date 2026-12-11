@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * 每月同步脚本：DNS 子域名 → UptimeRobot 监控 → status 页静态描述 JSON
+ * 每月同步脚本：DNS 子域名 → UptimeRobot 监控 → status 页展示用描述 JSON
  *
+ * 描述来源：直接从 Cloudflare DNS 记录的 comment 拉取，仓库内不再保存描述源文件。
  * 流程：
  *   1. 拉取 Cloudflare DNS 记录，筛出 A/AAAA/CNAME 类型的子域名
- *   2. 以「静态描述 JSON」（server/data/descriptions.source.json，人工维护）作为准入门槛：只有配了描述的子域名才会被监控和展示
- *   3. 拉取 UptimeRobot 现有监控（只读 Key 即可），计算差集
+ *   2. 以各记录的 comment 作为描述（云端即源，无需本地文件）
+ *   3. 拉取 UptimeRobot 现有监控，计算差集
  *   4. 对差集创建监控（需要写权限 Key；缺失时打印清单，不自动创建）
- *   5. 重新生成 status 页用的静态描述 JSON（server/data/monitor-descriptions.json），供 /api/status 读取
+ *   5. 生成 status 页展示用的 monitor-descriptions.json（域名 → 描述）
  *
  * 用法：
  *   CLOUDFLARE_API_TOKEN=xxx UR_API_KEY=xxx node scripts/sync-monitors.mjs --dry-run
@@ -19,24 +20,29 @@
  *   UR_WRITE_API_KEY      UptimeRobot Main API Key（可选，创建监控；只读 Key 会 401）
  *   CF_ZONE               Cloudflare zone（默认 ryanuo.cc）
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 const CF_API = 'https://api.cloudflare.com/client/v4'
 const UR_API = 'https://api.uptimerobot.com/v3'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+// status 仓库位置（默认本机路径，可用环境变量覆盖）
+const STATUS_REPO = process.env.STATUS_REPO || resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const OUT_FILE = resolve(STATUS_REPO, 'server/data/monitor-descriptions.json')
+const ZONE = process.env.CF_ZONE || 'ryanuo.cc'
 
 // 本地运行时自动加载 .env（GitHub Actions 无此文件，自动跳过；已设置的环境变量优先）
 try {
-  const envRaw = readFileSync(resolve(ROOT, '.env'), 'utf-8')
+  const envRaw = readFileSync(resolve(STATUS_REPO, '.env'), 'utf-8')
   for (const line of envRaw.split('\n')) {
-    const match = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)\s*$/)
-    if (!match) continue
-    const [, key, value] = match
+    const match = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=(.*)$/)
+    if (!match)
+      continue
+    const [, key, rawValue] = match
     if (process.env[key] === undefined)
-      process.env[key] = value.replace(/^["']|["']$/g, '')
+      process.env[key] = rawValue.trim().replace(/^["']|["']$/g, '')
   }
 }
 catch {
@@ -47,10 +53,6 @@ const DRY_RUN = process.argv.includes('--dry-run')
 const CF_TOKEN = process.env.CLOUDFLARE_API_TOKEN
 const UR_KEY = process.env.UR_API_KEY
 const UR_WRITE_KEY = process.env.UR_WRITE_API_KEY
-
-const SOURCE_FILE = resolve(ROOT, 'server/data/descriptions.source.json')
-const OUT_FILE = resolve(ROOT, 'server/data/monitor-descriptions.json')
-const ZONE = process.env.CF_ZONE || 'ryanuo.cc'
 
 // 不做 HTTP 监控的子域名（内网/隧道类服务，公网探测会误报）
 const EXCLUDED = new Set(['board.ryanuo.cc'])
@@ -72,7 +74,7 @@ async function ur(path, options = {}) {
   const res = await fetch(`${UR_API}${path}`, {
     ...options,
     headers: {
-      Authorization: `Bearer ${UR_WRITE_KEY || UR_KEY}`,
+      'Authorization': `Bearer ${UR_WRITE_KEY || UR_KEY}`,
       'Content-Type': 'application/json',
       ...options.headers,
     },
@@ -94,19 +96,7 @@ function hostnameOf(url) {
 
 console.log(`模式：${DRY_RUN ? 'DRY-RUN（不创建监控）' : '正式执行'}`)
 
-// 1. 静态描述数据（人工维护的准入清单，只保留域名与描述）
-//    监控描述只取 A/AAAA/CNAME 记录的 comment；MX/TXT 的 comment 仅用于 DNS 面板，不参与监控匹配
-const descData = JSON.parse(readFileSync(SOURCE_FILE, 'utf-8'))
-const descriptions = Object.fromEntries(
-  descData.records
-    .filter(r => ['A', 'AAAA', 'CNAME'].includes(r.type))
-    .map(r => [r.name.toLowerCase(), r.comment]),
-)
-// 可选：monitor_descriptions 用于补充/覆盖监控描述（如 apex 域）
-Object.assign(descriptions, descData.monitor_descriptions || {})
-console.log(`描述清单：${Object.keys(descriptions).length} 条（${SOURCE_FILE}）`)
-
-// 2. Cloudflare DNS 记录（分页拉全）
+// 1. Cloudflare DNS 记录（分页拉全），描述取各记录的 comment
 const zoneRes = await cf(`/zones?name=${ZONE}`)
 const zoneInfo = zoneRes.result?.[0]
 if (!zoneInfo) {
@@ -117,27 +107,29 @@ const dnsRecords = []
 for (let page = 1; page <= 5; page++) {
   const res = await cf(`/zones/${zoneInfo.id}/dns_records?per_page=200&page=${page}`)
   dnsRecords.push(...res.result)
-  if (page >= res.result_info.total_pages) break
+  if (page >= res.result_info.total_pages)
+    break
 }
-const dnsNames = new Set(
-  dnsRecords
-    .filter(r => ['A', 'AAAA', 'CNAME'].includes(r.type) && !EXCLUDED.has(r.name.toLowerCase()))
-    .map(r => r.name.toLowerCase()),
-)
-console.log(`DNS 记录：${dnsRecords.length} 条，可监控子域名：${dnsNames.size} 个`)
+// 子域名 → 描述（仅 A/AAAA/CNAME，描述为云端 comment）
+const descriptions = {}
+for (const r of dnsRecords) {
+  if (!['A', 'AAAA', 'CNAME'].includes(r.type))
+    continue
+  const name = r.name.toLowerCase()
+  if (EXCLUDED.has(name))
+    continue
+  if (r.comment && r.comment.trim())
+    descriptions[name] = r.comment.trim()
+}
+console.log(`DNS 记录：${dnsRecords.length} 条，有描述的子域名：${Object.keys(descriptions).length} 个`)
 
-// 3. 准入清单 = 有描述 且 DNS 中存在
-const desired = Object.keys(descriptions).filter(name => dnsNames.has(name)).sort()
-const notInDns = Object.keys(descriptions).filter(name => !dnsNames.has(name))
-notInDns.forEach(n => console.warn(`[提示] ${n} 有描述但 DNS 中无 A/AAAA/CNAME 记录，暂不纳入监控`))
-console.log(`准入监控子域名：${desired.length} 个`)
-
-// 4. UptimeRobot 现有监控
+// 2. UptimeRobot 现有监控
 const urMonitors = []
 let cursor
 do {
   const qs = new URLSearchParams({ limit: '100' })
-  if (cursor) qs.set('cursor', cursor)
+  if (cursor)
+    qs.set('cursor', cursor)
   const res = await ur(`/monitors?${qs}`)
   urMonitors.push(...res.data)
   cursor = res.nextLink ? new URL(res.nextLink).searchParams.get('cursor') : null
@@ -145,8 +137,8 @@ do {
 const existingHosts = new Set(urMonitors.map(m => hostnameOf(m.url)).filter(Boolean))
 console.log(`UptimeRobot 监控：${urMonitors.length} 个`)
 
-// 5. 差集：需要新建监控
-const missing = desired.filter(h => !existingHosts.has(h))
+// 3. 差集：需要新建监控（有描述的子域名中尚未监控的）
+const missing = Object.keys(descriptions).filter(h => !existingHosts.has(h)).sort()
 console.log(`\n需要新增监控：${missing.length} 个`)
 for (const host of missing)
   console.log(`  - https://${host}  # ${descriptions[host]}`)
@@ -171,21 +163,22 @@ if (!DRY_RUN && missing.length) {
   }
 }
 
-// 6. 生成 status 页静态描述 JSON（域名 → 描述；无描述的现有监控留空字符串）
+// 4. 生成 status 页展示用描述 JSON（域名 → 描述；无描述的现有监控留空）
 const merged = {}
-for (const host of desired)
+for (const host of Object.keys(descriptions))
   merged[host] = descriptions[host]
 for (const host of existingHosts) {
-  // 已存在的监控（含 apex 域）按描述映射取值，无配置则留空
-  if (descriptions[host]) merged[host] = descriptions[host]
-  else if (!merged[host]) merged[host] = ''
+  if (descriptions[host])
+    merged[host] = descriptions[host]
+  else if (!merged[host])
+    merged[host] = ''
 }
 const output = {
   updated_at: new Date().toISOString(),
-  source: 'server/data/descriptions.source.json',
+  source: 'cloudflare-dns-comment',
   descriptions: merged,
 }
 mkdirSync(dirname(OUT_FILE), { recursive: true })
 writeFileSync(OUT_FILE, `${JSON.stringify(output, null, 2)}\n`)
-console.log(`\n静态描述 JSON 已写入：${OUT_FILE}（${Object.keys(merged).length} 条）`)
+console.log(`\n展示用描述 JSON 已写入：${OUT_FILE}（${Object.keys(merged).length} 条）`)
 console.log('完成。')
