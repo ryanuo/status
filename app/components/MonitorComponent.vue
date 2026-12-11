@@ -70,6 +70,8 @@ const status = computed(() => {
         <a :href="monitor.url" target="_blank" rel="noopener">
           <h2 class="statusTitle">{{ monitor.name }}</h2>
         </a>
+        <!-- 描述信息（来自静态描述 JSON，按域名匹配注入） -->
+        <p v-if="monitor.description" class="statusDescription">{{ monitor.description }}</p>
       </div>
 
       <!-- 正常运行时间 -->

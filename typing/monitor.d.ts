@@ -31,6 +31,7 @@ interface ProcessedMonitor {
   daily: DailyUptime[]
   total: TotalDownTime
   status: MonitorStatus
+  description?: string
 }
 
 interface DailyUptime {

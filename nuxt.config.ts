@@ -1,6 +1,10 @@
 import { pwa } from './app/config/pwa'
 import { appDescription } from './app/constants/index'
 
+// 状态页对外访问地址（OG/Twitter 分享需要绝对 URL，可用环境变量覆盖）
+const statusUrl = process.env.STATUS_URL || 'https://status.ryanuo.cc'
+const ogImage = `${statusUrl}/og-image.png`
+
 export default defineNuxtConfig({
   modules: [
     '@vueuse/nuxt',
@@ -30,6 +34,20 @@ export default defineNuxtConfig({
         { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
         { name: 'theme-color', media: '(prefers-color-scheme: light)', content: 'white' },
         { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#222222' },
+        // Open Graph
+        { property: 'og:type', content: 'website' },
+        { property: 'og:title', content: "RYANUO'S PAGES STATUS" },
+        { property: 'og:description', content: appDescription },
+        { property: 'og:url', content: statusUrl },
+        { property: 'og:image', content: ogImage },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: "RYANUO'S PAGES STATUS - 服务可用性监控" },
+        // Twitter Card
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: "RYANUO'S PAGES STATUS" },
+        { name: 'twitter:description', content: appDescription },
+        { name: 'twitter:image', content: ogImage },
       ],
     },
   },

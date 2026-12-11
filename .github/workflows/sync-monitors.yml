@@ -1,0 +1,44 @@
+name: 每月同步监控与描述
+
+# 每月 1 日 03:00（UTC）运行；也可在 Actions 页面手动触发
+on:
+  schedule:
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.8.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # 该脚本不依赖项目依赖，纯 Node fetch，无需 pnpm install
+      - name: 同步 DNS 子域名 → UptimeRobot 监控 → 描述 JSON
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          UR_API_KEY: ${{ secrets.UR_API_KEY }}
+          UR_WRITE_API_KEY: ${{ secrets.UR_WRITE_API_KEY }}
+        run: node scripts/sync-monitors.mjs
+
+      - name: 提交生成的描述 JSON
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add server/data/monitor-descriptions.json
+          if git diff --cached --quiet; then
+            echo "无变更，跳过提交"
+          else
+            git commit -m "chore: 每月同步监控描述 JSON"
+            git push
+          fi

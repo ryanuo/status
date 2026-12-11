@@ -1,6 +1,9 @@
 import dayjs from 'dayjs'
 import timezone from 'dayjs/plugin/timezone.js' // 导入时区插件
 import utc from 'dayjs/plugin/utc.js' // 导入 UTC 插件
+// 监控项描述（静态 JSON，由 scripts/sync-monitors.mjs 每月生成后随仓库提交；
+// 构建时静态导入打进服务端 bundle，dev / Docker / Netlify 全环境路径一致）
+import descriptionsData from '../../data/monitor-descriptions.json'
 
 dayjs.extend(utc)
 dayjs.extend(timezone)
@@ -9,6 +12,18 @@ const uppConfig = {
   days: 60,
   apiKey: 'ur2482162-50c9dae9f951b84567bc8e2a',
   defaultTimezone: 'Asia/Shanghai',
+}
+
+// 监控项描述映射（构建时注入，无描述的监控返回空字符串）
+const monitorDescriptions: Record<string, string> = (descriptionsData as { descriptions?: Record<string, string> }).descriptions ?? {}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase()
+  }
+  catch {
+    return ''
+  }
 }
 
 // 获取指定时区的当前时间
@@ -47,8 +62,9 @@ function generateDateRanges(days: number = uppConfig.days, tz = uppConfig.defaul
   return { dates, dailyRanges, totalRange }
 }
 
-/** 处理Uptime Robot监控数据 */
+/** 处理Uptime Robot监控数据（按域名匹配注入静态描述） */
 function processMonitorData(monitors: MonitorData[], dates: dayjs.Dayjs[]): ProcessedMonitor[] {
+  const descriptions = monitorDescriptions
   return monitors.map((monitor) => {
     const ranges = monitor.custom_uptime_ranges.split('-')
     const average = formatNumber(ranges.pop() || '0')
@@ -96,6 +112,7 @@ function processMonitorData(monitors: MonitorData[], dates: dayjs.Dayjs[]): Proc
       daily,
       total,
       status,
+      description: descriptions[hostOf(monitor.url)] ?? '',
     }
   })
 }

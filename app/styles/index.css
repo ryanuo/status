@@ -194,6 +194,14 @@ footer {
   font-size: 12px;
 }
 
+.statusDescription {
+  margin: 2px 0 0 0;
+  color: #9c9c9c;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
 .success {
   background-color: var(--success-color);
   color: #fff;
